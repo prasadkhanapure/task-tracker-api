@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.routers import dashboard, projects, tasks
+from app.routers import dashboard, projects, recurrenceRule, tasks
 
 app = FastAPI()
 
@@ -16,3 +16,4 @@ app.add_middleware(
 app.include_router(dashboard.router)
 app.include_router(tasks.router)
 app.include_router(projects.router)
+app.include_router(recurrenceRule.router)

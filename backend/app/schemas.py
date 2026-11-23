@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime, time
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -101,3 +101,24 @@ class DashboardResponse(BaseModel):
     total_tasks: int
     completed_tasks: int
     pending_tasks: int
+
+
+class RecurrenceRuleCreate(BaseModel):
+    project_id: int
+    title: str = Field(min_length=1)
+    priority: Literal["none", "low", "medium", "high"]
+    frequency: Literal["daily", "weekly"]
+    start_date: date
+    local_time: time
+    timezone: str = "Asia/Kolkata"
+
+
+class RecurrenceRuleResponse(RecurrenceRuleCreate):
+    recurrence_rule_id: int
+    active: bool
+    model_config = ConfigDict(from_attributes=True)
+
+
+class GenerateOccurrencesRequest(BaseModel):
+    start_date: date
+    end_date: date
