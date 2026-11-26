@@ -80,7 +80,7 @@ class TaskOccurrence(Base):
         ),
     )
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    occurrence_id: Mapped[int] = mapped_column(Integer, primary_key=True)
     recurrence_rule_id: Mapped[int] = mapped_column(
         ForeignKey("recurrence_rules.recurrence_rule_id"), nullable=False
     )

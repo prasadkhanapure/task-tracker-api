@@ -51,7 +51,6 @@ class TaskPatch(TaskBase):
 
 class TaskResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
-
     task_id: int
     title: str
     completed: bool
@@ -122,3 +121,14 @@ class RecurrenceRuleResponse(RecurrenceRuleCreate):
 class GenerateOccurrencesRequest(BaseModel):
     start_date: date
     end_date: date
+
+
+class TaskOccurrenceResponse(BaseModel):
+    occurrence_id: int
+    recurrence_rule_id: int
+    occurrence_date: date
+    due_at: datetime
+    status: str
+    completed_at: datetime | None
+
+    model_config = ConfigDict(from_attributes=True)

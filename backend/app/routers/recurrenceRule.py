@@ -3,6 +3,7 @@ from typing import Annotated
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -13,6 +14,7 @@ from app.schemas import (
     GenerateOccurrencesRequest,
     RecurrenceRuleCreate,
     RecurrenceRuleResponse,
+    TaskOccurrenceResponse,
 )
 from app.services.recurrence_service import calculate_occurrence_dates
 
@@ -117,7 +119,7 @@ def generate_occurrences(
         insert(TaskOccurrence)
         .values(new_occurrences)
         .on_conflict_do_nothing(constraint="uq_rule_occurrence_date")
-        .returning(TaskOccurrence.id)
+        .returning(TaskOccurrence.occurrence_id)
     )
 
     try:
@@ -128,3 +130,22 @@ def generate_occurrences(
         raise HTTPException(status_code=500, detail="Unable to generate occurrence")
 
     return {"generated": len(created_ids)}
+
+
+@router.get(
+    "/{recurrence_rule_id}/occurrences", response_model=list[TaskOccurrenceResponse]
+)
+def get_occurrences(recurrence_rule_id: int, db: Annotated[Session, Depends(get_db)]):
+    rule = db.get(RecurrenceRule, recurrence_rule_id)
+
+    if rule is None:
+        raise HTTPException(status_code=404, detail="Rule not found!")
+
+    statement = (
+        select(TaskOccurrence)
+        .where(TaskOccurrence.recurrence_rule_id == recurrence_rule_id)
+        .order_by(TaskOccurrence.occurrence_date)
+    )
+
+    occurrences = db.scalars(statement).all()
+    return occurrences
