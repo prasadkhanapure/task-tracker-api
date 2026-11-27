@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Annotated
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -15,6 +15,7 @@ from app.schemas import (
     RecurrenceRuleCreate,
     RecurrenceRuleResponse,
     TaskOccurrenceResponse,
+    TaskOccurrenceUpdate,
 )
 from app.services.recurrence_service import calculate_occurrence_dates
 
@@ -62,7 +63,7 @@ def create_recurrence_rule(
     return new_rule
 
 
-@router.post("/{$recurrence_rule_id}/generate")
+@router.post("/{recurrence_rule_id}/generate")
 def generate_occurrences(
     recurrence_rule_id: int,
     payload: GenerateOccurrencesRequest,
@@ -149,3 +150,47 @@ def get_occurrences(recurrence_rule_id: int, db: Annotated[Session, Depends(get_
 
     occurrences = db.scalars(statement).all()
     return occurrences
+
+
+@router.patch(
+    "/{recurrence_rule_id}/occurrences/{occurrence_id}",
+    response_model=TaskOccurrenceResponse,
+)
+def update_occurrence_status(
+    recurrence_rule_id: int,
+    occurrence_id: int,
+    payload: TaskOccurrenceUpdate,
+    db: Annotated[Session, Depends(get_db)],
+):
+
+    statement = select(TaskOccurrence).where(
+        TaskOccurrence.recurrence_rule_id == recurrence_rule_id,
+        TaskOccurrence.occurrence_id == occurrence_id,
+    )
+
+    occurrence = db.scalar(statement)
+
+    if occurrence is None:
+        raise HTTPException(status_code=404, detail="Occurrence is not found.")
+
+    if occurrence.status == payload.status:
+        return occurrence
+
+    occurrence.status = payload.status
+
+    if payload.status == "completed":
+        occurrence.completed_at = datetime.now(UTC)
+    else:
+        occurrence.completed_at = None
+
+    try:
+        db.commit()
+        db.refresh(occurrence)
+
+    except SQLAlchemyError:
+        db.rollback()
+        raise HTTPException(
+            status_code=500, detail="Unable to update occurrence status"
+        )
+
+    return occurrence

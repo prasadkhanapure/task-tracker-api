@@ -89,4 +89,6 @@ class TaskOccurrence(Base):
     status: Mapped[str] = mapped_column(
         String, nullable=False, default="pending", server_default="pending"
     )
-    completed_at: Mapped[datetime] = mapped_column(DateTime, nullable=True)
+    completed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )

@@ -132,3 +132,7 @@ class TaskOccurrenceResponse(BaseModel):
     completed_at: datetime | None
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class TaskOccurrenceUpdate(BaseModel):
+    status: Literal["pending", "completed", "wont_do"]
