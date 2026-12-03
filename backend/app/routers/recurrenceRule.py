@@ -3,7 +3,7 @@ from typing import Annotated
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -12,6 +12,7 @@ from app.database import get_db
 from app.models import Project, RecurrenceRule, TaskOccurrence
 from app.schemas import (
     GenerateOccurrencesRequest,
+    RecurrenceAnalyticsResponse,
     RecurrenceRuleCreate,
     RecurrenceRuleResponse,
     TaskOccurrenceResponse,
@@ -194,3 +195,61 @@ def update_occurrence_status(
         )
 
     return occurrence
+
+
+@router.get("/analytics", response_model=list[RecurrenceAnalyticsResponse])
+def get_reccurrence_analytics(db: Annotated[Session, Depends(get_db)]):
+    statement = text("""
+            WITH occurrence_stats AS (
+                SELECT
+                    recurrence_rule_id,
+                    COUNT(*) AS total_occurrences,
+
+                    COUNT(*) FILTER (
+                        WHERE status = 'completed'
+                    ) AS completed_occurrences,
+
+                    COUNT(*) FILTER (
+                        WHERE status = 'pending'
+                    ) AS pending_occurrences,
+
+                    COUNT(*) FILTER (
+                        WHERE status = 'wont_do'
+                    ) AS wont_do_occurrences
+
+                FROM task_occurrences
+                WHERE due_at <= NOW()
+                GROUP BY recurrence_rule_id
+            ),
+
+            completion_stats AS (
+                SELECT
+                    *,
+                    completed_occurrences * 100.0 / total_occurrences
+                        AS completion_rate
+                FROM occurrence_stats
+            )
+
+            SELECT
+                rule.recurrence_rule_id,
+                rule.title,
+                stats.total_occurrences,
+                stats.completed_occurrences,
+                stats.pending_occurrences,
+                stats.wont_do_occurrences,
+                ROUND(stats.completion_rate, 2) AS completion_rate,
+
+                DENSE_RANK() OVER (
+                    ORDER BY stats.completion_rate DESC
+                ) AS rank
+
+            FROM completion_stats AS stats
+
+            INNER JOIN recurrence_rules AS rule
+                ON rule.recurrence_rule_id = stats.recurrence_rule_id
+
+            ORDER BY stats.completion_rate DESC, rule.recurrence_rule_id;
+        """)
+
+    analytics = db.execute(statement).mappings().all()
+    return analytics

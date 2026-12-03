@@ -136,3 +136,14 @@ class TaskOccurrenceResponse(BaseModel):
 
 class TaskOccurrenceUpdate(BaseModel):
     status: Literal["pending", "completed", "wont_do"]
+
+
+class RecurrenceAnalyticsResponse(BaseModel):
+    recurrence_rule_id: int
+    title: str
+    total_occurrences: int
+    completed_occurrences: int
+    pending_occurrences: int
+    wont_do_occurrences: int
+    completion_rate: float
+    rank: int
