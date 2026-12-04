@@ -4,7 +4,7 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 export const baseApi = createApi({
   reducerPath: "api",
-  tagTypes: ["Tasks", "Projects"],
+  tagTypes: ["Tasks", "Projects", "RecurrenceAnalytics"],
   baseQuery: fetchBaseQuery({
     baseUrl: API_BASE_URL,
   }),

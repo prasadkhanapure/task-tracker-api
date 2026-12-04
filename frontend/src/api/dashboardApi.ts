@@ -1,4 +1,4 @@
-import type { DashboardStats } from "../types/dashboard";
+import type { DashboardStats, RecurrenceAnalytics } from "../types/dashboard";
 import { baseApi } from "./baseApi";
 
 export const DashboardApi = baseApi.injectEndpoints({
@@ -9,7 +9,14 @@ export const DashboardApi = baseApi.injectEndpoints({
       }),
       providesTags: ["Projects", "Tasks"],
     }),
+
+    getReccurrenceAnalytics: builder.query<RecurrenceAnalytics[], void>({
+      query: () => ({
+        url: "recurrence-rules/analytics",
+      }),
+      providesTags: ["RecurrenceAnalytics"],
+    }),
   }),
 });
 
-export const { useGetDashboardStatsQuery } = DashboardApi;
+export const { useGetDashboardStatsQuery, useGetReccurrenceAnalyticsQuery } = DashboardApi;

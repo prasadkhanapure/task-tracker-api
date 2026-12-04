@@ -3,6 +3,7 @@ import { useGetProjectStatsQuery } from "../../api/projectApi";
 import ProjectTasksChart from "./charts/ProjectTasksChart";
 import TaskCompletionChart from "./charts/TaskCompletionChart";
 import DashboardCard from "./DashboardCard";
+import RecurrenceAnalytics from "../Analytics/RecurrenceAnalytics";
 
 const Dashboard = () => {
   const {
@@ -58,6 +59,8 @@ const Dashboard = () => {
             <ProjectTasksChart projects={projectstatsData} />
           </div>
         </div>
+
+        <RecurrenceAnalytics/>
       </section>
     </div>
   );
